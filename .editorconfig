@@ -1,0 +1,38 @@
+# exit-forge — 统一编辑器风格（见 AGENTS.md「Coding Style」）
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# YAML：Ansible playbook / role / inventory / compose，一律两空格缩进
+[*.{yml,yaml}]
+indent_size = 2
+quote_type = single
+
+# Jinja2 模板（config.yaml.j2 / gost.service.j2 等）随渲染目标，同为两空格
+[*.j2]
+indent_size = 2
+
+# Shell：verify.sh / collect.sh / report.sh
+[*.{sh,bash}]
+indent_size = 2
+
+# Makefile 必须用 tab 作为命令行前缀
+[Makefile]
+indent_style = tab
+indent_size = 4
+
+# Markdown：行尾双空格是换行语义，不能被裁掉
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{conf,cfg,ini}]
+indent_size = 2
+
+[{.gitignore,.editorconfig}]
+indent_size = 2

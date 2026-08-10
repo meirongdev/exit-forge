@@ -1,10 +1,48 @@
-# OS / 编辑器
+# ── OS / 编辑器 ──
 .DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
 *.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.iml
 
-# Ansible：真实节点账密不要提交（占位 template 请保留）
-# 若在 host_vars 填了真实口令，加入下面这行后再提交：
+# ── 秘密与本地覆盖（绝不提交真实账密 / 私钥）──
+.env
+.env.*
+!.env.example
+*.local.yml
+*.local.yaml
+vault.yml
+.vault_pass*
+vault_pass*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+# host_vars 目前只提交 YOUR_* 占位符；若在本地填了真实口令，
+# 取消下面这行注释再提交，避免账密入库：
 # ansible/inventory/host_vars/
 
-# 监控运行时瞬态状态（采样/JSON）
+# ── Ansible 运行时产物 ──
+*.retry
+.ansible/
+ansible/.ansible/
+ansible/fact_cache/
+ansible/*.log
+
+# ── 本地 docker-compose 测试 harness 运行时 ──
+test/logs/
+test/state/
+
+# ── 监控运行时瞬态状态（采样/JSON）──
 monitor/state/
+
+# ── 其他 ──
+*.log
+tmp/
+.cache/
