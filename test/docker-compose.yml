@@ -1,14 +1,13 @@
 # exit-forge 本地运行期测试环境（docker-compose）
 #
-# 用途：在本地用容器复刻「4 出口节点 + 中央 easy_proxies」拓扑，
-#       验证运行期行为（gost 配置、代理池聚合、认证、健康检查/故障转移）。
+# 用途：在本地用容器复刻「4 出口节点 + 多区域 easy_proxies 池」拓扑，
+#       验证运行期行为（gost 配置、多池实例共存、每池认证/健康检查、区域隔离）。
 #
-# 注意：
-#  - 本环境用 bridge 网络隔离，与生产（host 网络）正交——它验证的是 config/路由行为，不是网络模式。
-#  - Docker 容器都从宿主机同一公网 IP NAT 出去，因此「区域池的国家归属」无法在本地用真实 GeoIP 区分；
-#    区域前缀路由的确切能力是否在当前 easy_proxies 版本仍支持，需在工单 04 另行核实。
+# 注：
+#  - bridge 网络隔离；验证的是 config/路由行为，非网络模式。
+#  - 池列表与 ansible role 的 easy_proxies_pools 一致（main/sg/jp/cn）。
 services:
-  # ---- 4 个出口节点：每个跑一份 gost（SOCKS5+HTTP，账密）----
+  # ---- 4 个出口节点：每台 gost（SOCKS5+HTTP，账密）----
   gost-sg1:
     image: gogost/gost:latest
     container_name: xf-gost-sg1
@@ -16,7 +15,6 @@ services:
       - ./gost/sg1.yaml:/etc/gost/config.yaml:ro
     command: ["-C", "/etc/gost/config.yaml"]
     networks: [xfnet]
-
   gost-sg2:
     image: gogost/gost:latest
     container_name: xf-gost-sg2
@@ -24,7 +22,6 @@ services:
       - ./gost/sg2.yaml:/etc/gost/config.yaml:ro
     command: ["-C", "/etc/gost/config.yaml"]
     networks: [xfnet]
-
   gost-cn1:
     image: gogost/gost:latest
     container_name: xf-gost-cn1
@@ -32,7 +29,6 @@ services:
       - ./gost/cn1.yaml:/etc/gost/config.yaml:ro
     command: ["-C", "/etc/gost/config.yaml"]
     networks: [xfnet]
-
   gost-jp1:
     image: gogost/gost:latest
     container_name: xf-gost-jp1
@@ -41,22 +37,49 @@ services:
     command: ["-C", "/etc/gost/config.yaml"]
     networks: [xfnet]
 
-  # ---- 中央层：easy_proxies 聚合全部 gost 节点 ----
-  easy-proxies:
+  # ---- 中央层：多区域 easy_proxies 池实例 ----
+  pool-main:
     image: ghcr.io/jasonwong1991/easy_proxies:latest
-    container_name: xf-easyproxies
+    container_name: xf-pool-main
     volumes:
-      - ./easyproxies/config.yaml:/etc/easy_proxies/config.yaml:ro
-      - easy-data:/etc/easy_proxies   # geoip db / nodes.txt 持久化
-      - ./logs:/app/logs
-    ports:
-      - "2323:2323"   # 池代理端点
-      - "9091:9091"   # WebUI / API
-    depends_on:
-      - gost-sg1
-      - gost-sg2
-      - gost-cn1
-      - gost-jp1
+      - ./easyproxies/main.yaml:/etc/easy_proxies/config.yaml:ro
+      - ep-data-main:/etc/easy_proxies
+      - ./logs/main:/app/logs
+    ports: ["2323:2323", "9091:9091"]
+    depends_on: [gost-sg1, gost-sg2, gost-cn1, gost-jp1]
+    networks: [xfnet]
+
+  pool-sg:
+    image: ghcr.io/jasonwong1991/easy_proxies:latest
+    container_name: xf-pool-sg
+    volumes:
+      - ./easyproxies/sg.yaml:/etc/easy_proxies/config.yaml:ro
+      - ep-data-sg:/etc/easy_proxies
+      - ./logs/sg:/app/logs
+    ports: ["2324:2324", "9092:9092"]
+    depends_on: [gost-sg1, gost-sg2]
+    networks: [xfnet]
+
+  pool-jp:
+    image: ghcr.io/jasonwong1991/easy_proxies:latest
+    container_name: xf-pool-jp
+    volumes:
+      - ./easyproxies/jp.yaml:/etc/easy_proxies/config.yaml:ro
+      - ep-data-jp:/etc/easy_proxies
+      - ./logs/jp:/app/logs
+    ports: ["2325:2325", "9093:9093"]
+    depends_on: [gost-jp1]
+    networks: [xfnet]
+
+  pool-cn:
+    image: ghcr.io/jasonwong1991/easy_proxies:latest
+    container_name: xf-pool-cn
+    volumes:
+      - ./easyproxies/cn.yaml:/etc/easy_proxies/config.yaml:ro
+      - ep-data-cn:/etc/easy_proxies
+      - ./logs/cn:/app/logs
+    ports: ["2326:2326", "9094:9094"]
+    depends_on: [gost-cn1]
     networks: [xfnet]
 
 networks:
@@ -64,4 +87,7 @@ networks:
     driver: bridge
 
 volumes:
-  easy-data:
+  ep-data-main:
+  ep-data-sg:
+  ep-data-jp:
+  ep-data-cn:

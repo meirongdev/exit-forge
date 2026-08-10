@@ -1,6 +1,6 @@
 ---
-# easyproxies role — 在中央机（SG1）用 Docker 部署 easy_proxies
-# 上游节点 URI 由模板从 inventory（exit_nodes 组）自动生成。
+# easyproxies role — 在中央机（SG1）用 Docker 部署多区域 easy_proxies 池
+# 池列表见 defaults 的 easy_proxies_pools；每池 config 由模板按区域过滤 exit_nodes 生成。
 
 - name: 安装 docker 与 docker compose 插件
   ansible.builtin.apt:
@@ -18,26 +18,33 @@
     state: started
   become: true
 
-- name: 创建部署目录
+- name: 创建根目录
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ easy_proxies_dir }}"
     state: directory
     mode: "0755"
-  loop:
-    - "{{ easy_proxies_dir }}"
-    - "{{ easy_proxies_dir }}/data"
-    - "{{ easy_proxies_dir }}/logs"
   become: true
 
-- name: 写入 easy_proxies 配置（含节点凭据，权限 0600）
+- name: 创建每池 data/logs 目录（由池列表派生）
+  ansible.builtin.file:
+    path: "{{ easy_proxies_dir }}/{{ item[0] }}/{{ item[1].name }}"
+    state: directory
+    mode: "0755"
+  with_nested:
+    - [data, logs]
+    - "{{ easy_proxies_pools }}"
+  become: true
+
+- name: 写入每池 easy_proxies 配置（含节点凭据，权限 0600）
   ansible.builtin.template:
     src: config.yaml.j2
-    dest: "{{ easy_proxies_dir }}/data/config.yaml"
+    dest: "{{ easy_proxies_dir }}/data/{{ item.name }}/config.yaml"
     mode: "0600"
+  loop: "{{ easy_proxies_pools }}"
   become: true
   notify: restart easyproxies
 
-- name: 写入 docker-compose.yml
+- name: 写入 docker-compose.yml（每池一个服务）
   ansible.builtin.template:
     src: docker-compose.yml.j2
     dest: "{{ easy_proxies_dir }}/docker-compose.yml"
@@ -51,16 +58,10 @@
   changed_when: _ep_up.stdout is search("Started|Created|Recreated|Running")
   become: true
 
-- name: 等待池代理端口就绪
+- name: 等待各池端口就绪
   ansible.builtin.wait_for:
-    port: "{{ easy_proxies_listener_port }}"
+    port: "{{ item.port }}"
     host: 127.0.0.1
     timeout: 90
-  become: true
-
-- name: 等待管理面板端口就绪
-  ansible.builtin.wait_for:
-    port: "{{ easy_proxies_management_port }}"
-    host: 127.0.0.1
-    timeout: 90
+  loop: "{{ easy_proxies_pools }}"
   become: true

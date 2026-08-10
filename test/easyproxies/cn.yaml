@@ -1,48 +1,30 @@
-# easy_proxies 本地测试配置
-# schema 依据官方 config.example.yaml（2026-08 取证）
 mode: pool
 log_level: info
-
 listener:
   address: 0.0.0.0
-  port: 2323
+  port: 2326
   username: pooluser
   password: poolpass
-
 pool:
   mode: sequential
   failure_threshold: 3
   blacklist_duration: 5m
   retry_enabled: true
   retry_attempts: 4
-
 management:
   enabled: true
-  listen: 0.0.0.0:9091
+  listen: 0.0.0.0:9094
   probe_target: http://cp.cloudflare.com/generate_204
   password: ""
-
 dns:
   server: 223.5.5.5
-  fallback_servers:
-    - 8.8.8.8
-    - 1.1.1.1
+  fallback_servers: ["8.8.8.8", "1.1.1.1"]
   strategy: prefer_ipv4
-
-# 注意：现版 config 的 geoip 仅用于节点地域标记/WebUI 筛选，
-#       region 前缀路由是否仍在当前版本支持，于工单 04 核实后再补。
 geoip:
   enabled: true
   database_path: /etc/easy_proxies/GeoLite2-Country.mmdb
   auto_update_enabled: true
   auto_update_interval: 24h
-
 nodes:
-  - name: sg1
-    uri: "http://exit_sg1:sg1testpass@gost-sg1:12345"
-  - name: sg2
-    uri: "http://exit_sg2:sg2testpass@gost-sg2:12345"
   - name: cn1
     uri: "http://exit_cn1:cn1testpass@gost-cn1:12345"
-  - name: jp1
-    uri: "http://exit_jp1:jp1testpass@gost-jp1:12345"

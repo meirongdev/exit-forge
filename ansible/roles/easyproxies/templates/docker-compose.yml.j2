@@ -1,10 +1,12 @@
-# easy_proxies 生产部署 compose（host 网络，贴合官方推荐部署方式）
+# easy_proxies 生产部署 compose（host 网络）— 每区域一个池实例
 services:
-  easy-proxies:
+{% for p in easy_proxies_pools %}
+  {{ p.name }}:
     image: {{ easy_proxies_image }}
-    container_name: easy-proxies
+    container_name: {{ p.name }}-easyproxies
     restart: unless-stopped
     network_mode: host
     volumes:
-      - ./data:/etc/easy_proxies
-      - ./logs:/app/logs
+      - ./data/{{ p.name }}:/etc/easy_proxies
+      - ./logs/{{ p.name }}:/app/logs
+{% endfor %}

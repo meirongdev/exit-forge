@@ -1,12 +1,12 @@
-# easy_proxies 配置 — 由 Ansible 生成
-# 上游节点 URI 从 inventory 的 exit_nodes 组自动生成，
-# 增加节点只需改 inventory/hosts.yml + host_vars，重跑本 role 即更新。
+# easy_proxies 每池配置 — 由 Ansible 按池循环生成
+# 上游节点 URI 从 inventory（exit_nodes 组）按池的 region 过滤生成。
+# 每次循环的池对象在模板中为 `item`。
 mode: pool
 log_level: info
 
 listener:
   address: 0.0.0.0
-  port: {{ easy_proxies_listener_port }}
+  port: {{ item.port }}
   username: {{ easy_proxies_listener_user }}
   password: "{{ easy_proxies_listener_pass }}"
 
@@ -18,8 +18,8 @@ pool:
   retry_attempts: 3
 
 management:
-  enabled: {{ easy_proxies_management_enabled | string | lower }}
-  listen: "0.0.0.0:{{ easy_proxies_management_port }}"
+  enabled: true
+  listen: "0.0.0.0:{{ item.mgmt_port }}"
   probe_target: {{ easy_proxies_probe_target }}
   password: "{{ easy_proxies_management_password }}"
 
@@ -38,7 +38,7 @@ geoip:
   auto_update_interval: 24h
 
 nodes:
-{% for h in groups['exit_nodes'] %}
+{% for h in groups['exit_nodes'] if (item.region == '' or hostvars[h].exit_region == item.region) %}
   - name: {{ h }}
-    uri: "{{ hostvars[h].gost.scheme | default('http') }}://{{ hostvars[h].gost.user }}:{{ hostvars[h].gost.pass }}@{{ '127.0.0.1' if h == inventory_hostname else hostvars[h].ansible_host }}:{{ hostvars[h].gost.listen.split(':')[1] }}"
+    uri: "http://{{ hostvars[h].gost.user }}:{{ hostvars[h].gost.pass }}@{{ '127.0.0.1' if h == inventory_hostname else hostvars[h].ansible_host }}:{{ hostvars[h].gost.listen.split(':')[1] }}"
 {% endfor %}

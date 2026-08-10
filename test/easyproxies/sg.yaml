@@ -1,0 +1,32 @@
+mode: pool
+log_level: info
+listener:
+  address: 0.0.0.0
+  port: 2324
+  username: pooluser
+  password: poolpass
+pool:
+  mode: sequential
+  failure_threshold: 3
+  blacklist_duration: 5m
+  retry_enabled: true
+  retry_attempts: 4
+management:
+  enabled: true
+  listen: 0.0.0.0:9092
+  probe_target: http://cp.cloudflare.com/generate_204
+  password: ""
+dns:
+  server: 223.5.5.5
+  fallback_servers: ["8.8.8.8", "1.1.1.1"]
+  strategy: prefer_ipv4
+geoip:
+  enabled: true
+  database_path: /etc/easy_proxies/GeoLite2-Country.mmdb
+  auto_update_enabled: true
+  auto_update_interval: 24h
+nodes:
+  - name: sg1
+    uri: "http://exit_sg1:sg1testpass@gost-sg1:12345"
+  - name: sg2
+    uri: "http://exit_sg2:sg2testpass@gost-sg2:12345"
