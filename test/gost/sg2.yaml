@@ -1,0 +1,11 @@
+# 本地测试 — gost-sg2
+services:
+- name: exit
+  addr: "0.0.0.0:12345"
+  handler:
+    type: auto
+    auth:
+      username: "exit_sg2"
+      password: "sg2testpass"
+  listener:
+    type: tcp

@@ -1,0 +1,3 @@
+# 出口节点组共享变量
+# 中央 easy_proxies 所在机（SG1）的公网 IP，作为各出口节点 gost 端口防火墙放行的来源 IP。
+central_public_ip: "YOUR_CENTRAL_SG1_PUBLIC_IP"

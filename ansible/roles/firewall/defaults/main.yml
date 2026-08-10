@@ -1,0 +1,4 @@
+# firewall role 默认值
+# 放行 gost 代理端口来源 IP 列表（即中央 easy_proxies 的公网 IP）。
+# 纯出口节点（sg2/cn1/jp1）只允许中央机访问其 gost 端口。
+firewall_allow_ips: ["YOUR_CENTRAL_SG1_PUBLIC_IP"]

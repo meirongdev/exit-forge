@@ -1,0 +1,11 @@
+# 本地测试 — gost-sg1
+services:
+- name: exit
+  addr: "0.0.0.0:12345"
+  handler:
+    type: auto
+    auth:
+      username: "exit_sg1"
+      password: "sg1testpass"
+  listener:
+    type: tcp

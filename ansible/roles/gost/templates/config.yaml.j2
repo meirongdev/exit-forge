@@ -1,0 +1,13 @@
+# exit-forge gost 出口节点配置
+# handler.type: auto → 同一端口同时服务 HTTP + SOCKS4 + SOCKS5（gost v3 官方写法）
+# auth 为 handler 级（username/password）
+services:
+- name: exit
+  addr: "{{ gost.listen }}"
+  handler:
+    type: auto
+    auth:
+      username: "{{ gost.user }}"
+      password: "{{ gost.pass }}"
+  listener:
+    type: tcp

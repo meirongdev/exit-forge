@@ -1,0 +1,7 @@
+---
+# gost role handlers
+- name: restart gost
+  ansible.builtin.systemd:
+    name: gost
+    state: restarted
+  become: true

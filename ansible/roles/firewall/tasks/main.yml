@@ -1,3 +1,42 @@
 ---
-# firewall role — 出口节点 ufw 限源（仅放行中央 easy_proxies IP）
-# 完整实现见工单 02。此处为骨架。
+# firewall role — 出口节点 ufw 限源
+# 默认拒绝入站；放行 SSH；gost 代理端口仅放行中央 easy_proxies（firewall_allow_ips）。
+# 注意：SG1 为中央+self 场景（ADR-0005），其 gost 监听 127.0.0.1，不入站，见 gost role 分支。
+
+- name: ufw — 默认拒绝入站
+  ansible.builtin.command: ufw default deny incoming
+  register: _ufw_in
+  changed_when: "'default' in _ufw_in.stdout and 'incoming' in _ufw_in.stdout"
+  become: true
+
+- name: ufw — 默认放行出站
+  ansible.builtin.command: ufw default allow outgoing
+  register: _ufw_out
+  changed_when: "'default' in _ufw_out.stdout and 'outgoing' in _ufw_out.stdout"
+  become: true
+
+- name: ufw — 放行 SSH (22/tcp)
+  ansible.builtin.command: ufw allow 22/tcp
+  register: _ufw_ssh
+  changed_when: "'Rules updated' in _ufw_ssh.stdout"
+  become: true
+
+# 仅当 gost 监听非 loopback 时（纯出口节点）放行其端口给中央 IP
+- name: 推导 gost 代理端口与监听地址
+  ansible.builtin.set_fact:
+    gost_listen_addr: "{{ gost.listen.split(':')[0] }}"
+    gost_port: "{{ gost.listen.split(':')[1] }}"
+
+- name: ufw — 放行 gost 端口，仅允许中央 IP 来源（纯出口节点）
+  ansible.builtin.command: "ufw allow proto tcp from {{ item }} to any port {{ gost_port }}"
+  loop: "{{ firewall_allow_ips }}"
+  register: _ufw_gost
+  changed_when: "'Rules updated' in _ufw_gost.stdout"
+  when: gost_listen_addr != "127.0.0.1"
+  become: true
+
+- name: ufw — 启用并 reload
+  ansible.builtin.command: ufw --force enable
+  register: _ufw_en
+  changed_when: "'enabled' in _ufw_en.stdout or 'enabled' in _ufw_en.stderr"
+  become: true

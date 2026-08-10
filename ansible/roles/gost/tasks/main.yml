@@ -1,3 +1,95 @@
 ---
 # gost role — 在出口节点安装并运行 gost（SOCKS5+HTTP, 账密）
-# 完整实现见工单 02。此处为骨架。
+# 版本与架构见 defaults/main.yml；监听/账密来自 host_vars 的 gost.*。
+
+- name: 安装前置工具
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - tar
+    state: present
+    update_cache: true
+  become: true
+
+- name: 创建 gost 安装目录
+  ansible.builtin.file:
+    path: "{{ gost_install_dir }}"
+    state: directory
+  become: true
+
+- name: 推导 gost 二进制架构（支持混合 ARM/x86 节点）
+  ansible.builtin.set_fact:
+    gost_arch: "{{
+      {
+        'x86_64': 'amd64',
+        'amd64': 'amd64',
+        'aarch64': 'arm64',
+        'arm64': 'arm64'
+      }.get(((gost_arch_override | default('')) | lower) or (ansible_architecture | lower), 'amd64')
+    }}"
+
+- name: 下载 gost 二进制
+  ansible.builtin.get_url:
+    url: "{{ gost_download_base }}/gost_{{ gost_version }}_linux_{{ gost_arch }}.tar.gz"
+    dest: /tmp/gost.tar.gz
+    mode: "0644"
+  become: true
+
+- name: 解压 gost 包
+  ansible.builtin.unarchive:
+    src: /tmp/gost.tar.gz
+    dest: "{{ gost_install_dir }}"
+    remote_src: true
+  become: true
+
+- name: 定位解压出的 gost 可执行文件
+  ansible.builtin.shell: "find {{ gost_install_dir }} -type f -name gost -executable | head -1"
+  register: _gost_bin
+  changed_when: false
+  become: true
+
+- name: 软链 gost 到 PATH
+  ansible.builtin.file:
+    src: "{{ _gost_bin.stdout }}"
+    dest: /usr/local/bin/gost
+    state: link
+  become: true
+
+- name: 创建 gost 配置目录
+  ansible.builtin.file:
+    path: "{{ gost_config_dir }}"
+    state: directory
+  become: true
+
+- name: 写入 gost 配置
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ gost_config_dir }}/config.yaml"
+    mode: "0600"
+  become: true
+  notify: restart gost
+
+- name: 安装 systemd 单元
+  ansible.builtin.template:
+    src: gost.service.j2
+    dest: /etc/systemd/system/gost.service
+    mode: "0644"
+  become: true
+  notify: restart gost
+
+- name: 启用并启动 gost 服务
+  ansible.builtin.systemd:
+    name: gost
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true
+
+- name: 校验 gost 就绪
+  ansible.builtin.wait_for:
+    port: "{{ gost_port | default(gost.listen.split(':')[1]) }}"
+    host: "{{ '127.0.0.1' }}"
+    timeout: 20
+  when: gost_listen_addr is defined
+  become: true

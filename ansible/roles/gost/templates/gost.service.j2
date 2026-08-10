@@ -1,0 +1,14 @@
+[Unit]
+Description=exit-forge gost exit proxy node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/gost -C {{ gost_config_dir }}/config.yaml
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

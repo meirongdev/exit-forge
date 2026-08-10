@@ -1,0 +1,9 @@
+# gost role 默认值
+gost_version: "3.2.6"
+# 二进制架构：留空则按节点 ansible_architecture 自动探测（x86_64→amd64, aarch64→arm64）。
+# 混合架构环境（部分 ARM / 部分 x86）无需手动指定；如确需强制，可在 host_vars 设 gost_arch_override。
+gost_arch_override: ""
+gost_download_base: "https://github.com/go-gost/gost/releases/download/v{{ gost_version }}"
+gost_install_dir: "/opt/gost"
+gost_config_dir: "/etc/gost"
+gost_system_user: "gost"

@@ -1,0 +1,67 @@
+# exit-forge 本地运行期测试环境（docker-compose）
+#
+# 用途：在本地用容器复刻「4 出口节点 + 中央 easy_proxies」拓扑，
+#       验证运行期行为（gost 配置、代理池聚合、认证、健康检查/故障转移）。
+#
+# 注意：
+#  - 本环境用 bridge 网络隔离，与生产（host 网络）正交——它验证的是 config/路由行为，不是网络模式。
+#  - Docker 容器都从宿主机同一公网 IP NAT 出去，因此「区域池的国家归属」无法在本地用真实 GeoIP 区分；
+#    区域前缀路由的确切能力是否在当前 easy_proxies 版本仍支持，需在工单 04 另行核实。
+services:
+  # ---- 4 个出口节点：每个跑一份 gost（SOCKS5+HTTP，账密）----
+  gost-sg1:
+    image: gogost/gost:latest
+    container_name: xf-gost-sg1
+    volumes:
+      - ./gost/sg1.yaml:/etc/gost/config.yaml:ro
+    command: ["-C", "/etc/gost/config.yaml"]
+    networks: [xfnet]
+
+  gost-sg2:
+    image: gogost/gost:latest
+    container_name: xf-gost-sg2
+    volumes:
+      - ./gost/sg2.yaml:/etc/gost/config.yaml:ro
+    command: ["-C", "/etc/gost/config.yaml"]
+    networks: [xfnet]
+
+  gost-cn1:
+    image: gogost/gost:latest
+    container_name: xf-gost-cn1
+    volumes:
+      - ./gost/cn1.yaml:/etc/gost/config.yaml:ro
+    command: ["-C", "/etc/gost/config.yaml"]
+    networks: [xfnet]
+
+  gost-jp1:
+    image: gogost/gost:latest
+    container_name: xf-gost-jp1
+    volumes:
+      - ./gost/jp1.yaml:/etc/gost/config.yaml:ro
+    command: ["-C", "/etc/gost/config.yaml"]
+    networks: [xfnet]
+
+  # ---- 中央层：easy_proxies 聚合全部 gost 节点 ----
+  easy-proxies:
+    image: ghcr.io/jasonwong1991/easy_proxies:latest
+    container_name: xf-easyproxies
+    volumes:
+      - ./easyproxies/config.yaml:/etc/easy_proxies/config.yaml:ro
+      - easy-data:/etc/easy_proxies   # geoip db / nodes.txt 持久化
+      - ./logs:/app/logs
+    ports:
+      - "2323:2323"   # 池代理端点
+      - "9091:9091"   # WebUI / API
+    depends_on:
+      - gost-sg1
+      - gost-sg2
+      - gost-cn1
+      - gost-jp1
+    networks: [xfnet]
+
+networks:
+  xfnet:
+    driver: bridge
+
+volumes:
+  easy-data:
