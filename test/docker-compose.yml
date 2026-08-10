@@ -56,7 +56,7 @@ services:
       - ./easyproxies/sg.yaml:/etc/easy_proxies/config.yaml:ro
       - ep-data-sg:/etc/easy_proxies
       - ./logs/sg:/app/logs
-    ports: ["2324:2324", "9092:9092"]
+    ports: ["2324:2324", "9192:9192"]
     depends_on: [gost-sg1, gost-sg2]
     networks: [xfnet]
 

@@ -13,7 +13,7 @@ pool:
   retry_attempts: 4
 management:
   enabled: true
-  listen: 0.0.0.0:9092
+  listen: 0.0.0.0:9192
   probe_target: http://cp.cloudflare.com/generate_204
   password: ""
 dns:

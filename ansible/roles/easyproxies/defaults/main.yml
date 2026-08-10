@@ -26,7 +26,7 @@ easy_proxies_pools:
     region: ""            # 全部节点（默认混合出口）
   - name: sg
     port: 2324
-    mgmt_port: 9092
+    mgmt_port: 9192     # 避开 easy_proxies 内部 Clash external controller 默认 9092
     region: sg
   - name: jp
     port: 2325
