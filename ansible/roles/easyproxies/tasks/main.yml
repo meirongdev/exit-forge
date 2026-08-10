@@ -1,3 +1,66 @@
 ---
 # easyproxies role — 在中央机（SG1）用 Docker 部署 easy_proxies
-# 完整实现见工单 03。此处为骨架。
+# 上游节点 URI 由模板从 inventory（exit_nodes 组）自动生成。
+
+- name: 安装 docker 与 docker compose 插件
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose-v2
+    state: present
+    update_cache: true
+  become: true
+
+- name: 启用 docker 服务
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+  become: true
+
+- name: 创建部署目录
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ easy_proxies_dir }}"
+    - "{{ easy_proxies_dir }}/data"
+    - "{{ easy_proxies_dir }}/logs"
+  become: true
+
+- name: 写入 easy_proxies 配置（含节点凭据，权限 0600）
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ easy_proxies_dir }}/data/config.yaml"
+    mode: "0600"
+  become: true
+  notify: restart easyproxies
+
+- name: 写入 docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ easy_proxies_dir }}/docker-compose.yml"
+    mode: "0644"
+  become: true
+  notify: restart easyproxies
+
+- name: docker compose up -d
+  ansible.builtin.command: docker compose -f {{ easy_proxies_dir }}/docker-compose.yml up -d
+  register: _ep_up
+  changed_when: _ep_up.stdout is search("Started|Created|Recreated|Running")
+  become: true
+
+- name: 等待池代理端口就绪
+  ansible.builtin.wait_for:
+    port: "{{ easy_proxies_listener_port }}"
+    host: 127.0.0.1
+    timeout: 90
+  become: true
+
+- name: 等待管理面板端口就绪
+  ansible.builtin.wait_for:
+    port: "{{ easy_proxies_management_port }}"
+    host: 127.0.0.1
+    timeout: 90
+  become: true

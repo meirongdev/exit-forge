@@ -1,0 +1,44 @@
+# easy_proxies 配置 — 由 Ansible 生成
+# 上游节点 URI 从 inventory 的 exit_nodes 组自动生成，
+# 增加节点只需改 inventory/hosts.yml + host_vars，重跑本 role 即更新。
+mode: pool
+log_level: info
+
+listener:
+  address: 0.0.0.0
+  port: {{ easy_proxies_listener_port }}
+  username: {{ easy_proxies_listener_user }}
+  password: "{{ easy_proxies_listener_pass }}"
+
+pool:
+  mode: {{ easy_proxies_pool_mode }}
+  failure_threshold: {{ easy_proxies_failure_threshold }}
+  blacklist_duration: {{ easy_proxies_blacklist_duration }}
+  retry_enabled: true
+  retry_attempts: 3
+
+management:
+  enabled: {{ easy_proxies_management_enabled | string | lower }}
+  listen: "0.0.0.0:{{ easy_proxies_management_port }}"
+  probe_target: {{ easy_proxies_probe_target }}
+  password: "{{ easy_proxies_management_password }}"
+
+dns:
+  server: {{ easy_proxies_dns_server }}
+  fallback_servers:
+{% for s in easy_proxies_dns_fallback %}
+    - {{ s }}
+{% endfor %}
+  strategy: prefer_ipv4
+
+geoip:
+  enabled: true
+  database_path: /etc/easy_proxies/GeoLite2-Country.mmdb
+  auto_update_enabled: true
+  auto_update_interval: 24h
+
+nodes:
+{% for h in groups['exit_nodes'] %}
+  - name: {{ h }}
+    uri: "{{ hostvars[h].gost.scheme | default('http') }}://{{ hostvars[h].gost.user }}:{{ hostvars[h].gost.pass }}@{{ '127.0.0.1' if h == inventory_hostname else hostvars[h].ansible_host }}:{{ hostvars[h].gost.listen.split(':')[1] }}"
+{% endfor %}

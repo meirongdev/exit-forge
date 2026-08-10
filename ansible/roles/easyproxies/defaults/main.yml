@@ -1,0 +1,23 @@
+# easyproxies role 默认值
+easy_proxies_image: "ghcr.io/jasonwong1991/easy_proxies:latest"
+easy_proxies_dir: "/opt/easyproxies"
+
+# pool 入口
+easy_proxies_listener_port: 2323
+easy_proxies_listener_user: "pooluser"
+easy_proxies_listener_pass: "CHANGE_ME_POOL_PASS"
+
+# pool 调度/健康
+easy_proxies_pool_mode: "sequential"
+easy_proxies_failure_threshold: 3
+easy_proxies_blacklist_duration: "24h"
+
+# management / WebUI
+easy_proxies_management_enabled: true
+easy_proxies_management_port: 9091
+easy_proxies_management_password: ""
+easy_proxies_probe_target: "http://cp.cloudflare.com/generate_204"
+
+# dns
+easy_proxies_dns_server: "223.5.5.5"
+easy_proxies_dns_fallback: ["8.8.8.8", "1.1.1.1"]

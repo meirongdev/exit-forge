@@ -1,0 +1,10 @@
+# easy_proxies 生产部署 compose（host 网络，贴合官方推荐部署方式）
+services:
+  easy-proxies:
+    image: {{ easy_proxies_image }}
+    container_name: easy-proxies
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./data:/etc/easy_proxies
+      - ./logs:/app/logs

@@ -1,0 +1,5 @@
+---
+# easyproxies role handlers
+- name: restart easyproxies
+  ansible.builtin.command: docker compose -f {{ easy_proxies_dir }}/docker-compose.yml restart easy-proxies
+  become: true
