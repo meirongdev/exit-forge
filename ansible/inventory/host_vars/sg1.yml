@@ -1,0 +1,14 @@
+# sg1 — 新加坡出口节点 + 中央 easy_proxies 宿主
+# 填入真实值后运行 playbook。此文件含敏感项（gost_pass），勿提交含真实值的版本。
+ansible_host: "YOUR_SG1_PUBLIC_IP"
+ansible_user: "YOUR_SSH_USER"
+
+# 出口节点信息
+exit_region: sg
+exit_city: singapore
+
+gost:
+  # SG1 的 gost 只供本机 easy_proxies 复用（监听 127.0.0.1），见 ADR-0003/0005
+  listen: "127.0.0.1:12345"
+  user: "exit_sg1"
+  pass: "CHANGE_ME_SG1_PASS"

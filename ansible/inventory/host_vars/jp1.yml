@@ -1,0 +1,13 @@
+# jp1 — 日本出口节点（纯出口）
+# 填入真实值后运行 playbook。此文件含敏感项（gost_pass），勿提交含真实值的版本。
+ansible_host: "YOUR_JP1_PUBLIC_IP"
+ansible_user: "YOUR_SSH_USER"
+
+# 出口节点信息
+exit_region: jp
+exit_city: japan
+
+gost:
+  listen: "0.0.0.0:12345"
+  user: "exit_jp1"
+  pass: "CHANGE_ME_JP1_PASS"

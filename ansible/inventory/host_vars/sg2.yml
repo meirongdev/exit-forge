@@ -1,0 +1,14 @@
+# sg2 — 新加坡出口节点（纯出口）
+# 填入真实值后运行 playbook。此文件含敏感项（gost_pass），勿提交含真实值的版本。
+ansible_host: "YOUR_SG2_PUBLIC_IP"
+ansible_user: "YOUR_SSH_USER"
+
+# 出口节点信息
+exit_region: sg
+exit_city: singapore
+
+gost:
+  # 对外暴露的代理端口，防火墙仅放行中央 easy_proxies IP
+  listen: "0.0.0.0:12345"
+  user: "exit_sg2"
+  pass: "CHANGE_ME_SG2_PASS"

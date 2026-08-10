@@ -1,0 +1,7 @@
+# OS / 编辑器
+.DS_Store
+*.swp
+
+# Ansible：真实节点账密不要提交（占位 template 请保留）
+# 若在 host_vars 填了真实口令，加入下面这行后再提交：
+# ansible/inventory/host_vars/

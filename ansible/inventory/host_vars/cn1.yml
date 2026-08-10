@@ -1,0 +1,13 @@
+# cn1 — 中国大陆出口节点（纯出口）
+# 填入真实值后运行 playbook。此文件含敏感项（gost_pass），勿提交含真实值的版本。
+ansible_host: "YOUR_CN1_PUBLIC_IP"
+ansible_user: "YOUR_SSH_USER"
+
+# 出口节点信息
+exit_region: cn
+exit_city: china
+
+gost:
+  listen: "0.0.0.0:12345"
+  user: "exit_cn1"
+  pass: "CHANGE_ME_CN1_PASS"

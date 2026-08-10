@@ -1,0 +1,30 @@
+# site.yml — exit-forge 顶层 playbook
+#
+# 分阶段 tag：
+#   ansible-playbook site.yml --tags gost      # 只装出口节点 gost
+#   ansible-playbook site.yml --tags firewall  # 只配防火墙
+#   ansible-playbook site.yml --tags central   # 只部署中央 easy_proxies
+---
+- name: 出口节点 — 部署 gost 代理
+  hosts: exit_nodes
+  gather_facts: true
+  roles:
+    - gost
+  tags:
+    - gost
+
+- name: 出口节点 — 配置防火墙限源
+  hosts: exit_nodes
+  gather_facts: true
+  roles:
+    - firewall
+  tags:
+    - firewall
+
+- name: 中央层 — 部署 easy_proxies
+  hosts: central
+  gather_facts: true
+  roles:
+    - easyproxies
+  tags:
+    - central
